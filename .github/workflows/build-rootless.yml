@@ -67,6 +67,14 @@ jobs:
           export SDKROOT="$SYSTEM_SDKROOT"
           echo "Using SDKROOT=$SDKROOT"
 
+          # Create symlink so Theos can find SDK in its expected location
+          # Theos looks for SDK at $THEOS/sdks/iphoneos or similar
+          mkdir -p "$THEOS/sdks"
+          if [ ! -e "$THEOS/sdks/iphoneos" ]; then
+            ln -sf "$SDKROOT" "$THEOS/sdks/iphoneos"
+            echo "Created symlink: $THEOS/sdks/iphoneos -> $SDKROOT"
+          fi
+
           # Homebrew packages required by Theos build chain
           brew list ldid >/dev/null 2>&1   || brew install ldid
           brew list dpkg >/dev/null 2>&1   || brew install dpkg
@@ -79,6 +87,8 @@ jobs:
           dpkg-deb --version
           echo "Theos dir: $THEOS"
           ls -la "$THEOS"/bin/
+          echo "SDK symlink:"
+          ls -la "$THEOS/sdks/"
 
       # ----------------------------------------------------------------------
       # 4. SDK sanity check (verify system Xcode SDK)
@@ -102,11 +112,24 @@ jobs:
         run: |
           cd "${GITHUB_WORKSPACE}"
           # Theos picks up THEOS_PACKAGE_SCHEME from env or make command line.
+          echo "=== Environment ==="
+          echo "THEOS=$THEOS"
+          echo "SDKROOT=$SDKROOT"
+          echo "THEOS_PACKAGE_SCHEME=rootless"
+          echo "ARCHS=arm64 arm64e"
+          echo "TARGET=iphone:clang:latest:16.0"
+          
           make clean
           make package THEOS_PACKAGE_SCHEME=rootless THEOS=1 \
             2>&1 | tee build.log
           echo "===== BUILD COMPLETE ====="
           ls -la packages/ || echo "No packages directory?"
+          
+          # If build failed, show last 100 lines of log
+          if [ ! -f packages/*.deb ]; then
+            echo "=== BUILD LOG (last 100 lines) ==="
+            tail -100 build.log
+          fi
 
       # ----------------------------------------------------------------------
       # 6. Validate the .deb contents
