@@ -52,8 +52,15 @@ jobs:
       # ----------------------------------------------------------------------
       - name: Install / update Theos + build deps
         run: |
+          # Install Theos via official bootstrap (not in Homebrew core)
+          if [ ! -d "/opt/theos" ]; then
+            echo "Installing Theos..."
+            git clone --depth=1 https://github.com/theos/theos.git /opt/theos
+            # Theos bootstrap script will fetch SDKs and set up the environment
+            /opt/theos/bin/bootstrap /opt/theos
+          fi
+
           # Homebrew packages required by Theos build chain
-          brew list theos >/dev/null 2>&1 || brew install theos
           brew list ldid >/dev/null 2>&1   || brew install ldid
           brew list dpkg >/dev/null 2>&1   || brew install dpkg
           brew list gnu-sed >/dev/null 2>&1 || brew install gnu-sed
