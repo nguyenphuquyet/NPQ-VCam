@@ -57,8 +57,9 @@ jobs:
           if [ ! -d "$THEOS" ]; then
             echo "Installing Theos to $THEOS..."
             git clone --depth=1 https://github.com/theos/theos.git "$THEOS"
-            # Theos bootstrap script will fetch SDKs and set up the environment
-            "$THEOS/bin/bootstrap" "$THEOS"
+            # Theos bootstrap script is at the repo root, not in bin/
+            # It fetches SDKs and sets up the environment
+            cd "$THEOS" && ./bootstrap "$THEOS"
           fi
 
           # Homebrew packages required by Theos build chain
