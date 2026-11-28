@@ -57,7 +57,7 @@ jobs:
           # Use system Xcode SDK directly — already present on macOS runners
           if [ ! -d "$THEOS" ]; then
             echo "Installing Theos to $THEOS (without SDK download)..."
-            git clone --depth=1 https://github.com "$THEOS"
+            git clone --depth=1 https://github.com/theos/theos.git "$THEOS"
             # Initialize submodules (headers, logos, etc.) but skip SDK fetch
             cd "$THEOS"
             git submodule update --init --recursive --jobs 4
