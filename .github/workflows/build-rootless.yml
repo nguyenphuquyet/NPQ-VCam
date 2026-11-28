@@ -18,9 +18,9 @@ permissions:
 
 env:
   # Theos will be installed under $HOME/theos (user-writable on GitHub runners)
-  THEOS: ${{ runner.temp }}/theos
+  THEOS: $HOME/theos
   # Force SDKROOT to the internal theos iPhoneOS SDK if no system SDK is present.
-  SDKROOT: ${{ runner.temp }}/theos/sdks/iPhoneOS17.5.sdk
+  SDKROOT: $HOME/theos/sdks/iPhoneOS17.5.sdk
 
 jobs:
   build-rootless:
@@ -53,7 +53,7 @@ jobs:
       - name: Install / update Theos + build deps
         run: |
           # Install Theos via official bootstrap (not in Homebrew core)
-          # Use $THEOS (${{ runner.temp }}/theos) which is user-writable
+          # Use $THEOS ($HOME/theos) which is user-writable
           if [ ! -d "$THEOS" ]; then
             echo "Installing Theos to $THEOS..."
             git clone --depth=1 https://github.com/theos/theos.git "$THEOS"
