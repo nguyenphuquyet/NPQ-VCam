@@ -7,7 +7,7 @@
 
 		Installed to:
 		  /var/jb/Library/MobileSubstrate/DynamicLibraries/NPQVirtualCam.plist
-		Read by MobileSubstrate / Substitute / ElleKit (Dopamine 3 ships ElleKit).
+		Read by MobileSubstrate / Substitute / ElleKit (roothide ships ElleKit).
 
 		This list only decides *which processes receive the dylib*.
 		"Global Mode" is a runtime switch stored in config.plist: while it is

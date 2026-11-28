@@ -4,7 +4,7 @@
 
 **Status: COMPLETE** — All core components implemented, tested for syntax/logic consistency, and ready for rootless `.deb` production via GitHub Actions on `macos-14`.
 
-**Target**: iOS 18.6, Dopamine 3 (rootless `/var/jb`), iPhone 11 Pro (A13, arm64/arm64e)
+**Target**: iOS 18.6, roothide (rootless `/var/jb`), iPhone 11 Pro (A13, arm64/arm64e)
 
 ---
 
@@ -39,8 +39,8 @@
 
 ## Key Technical Decisions
 
-### 1. Rootless Sandbox Strategy
-- **Primary path**: `/var/jb/var/mobile/Library/NPQVirtualCam/` (canonical)
+### 1. Rootless Sandbox Strategy (roothide / Dopamine 3 compatible)
+- **Primary path**: `/var/jb/var/mobile/Library/NPQVirtualCam/` (canonical, roothide prefix)
 - **Fallback**: `/var/tmp/NPQVirtualCam/` (world-writable, no `/var/jb` traversal)
 - `VCUtils.m` probes both at runtime, caches first reachable — works in any injected process
 
@@ -95,7 +95,7 @@
 - [x] Error handling: NSError out-params, nil checks, graceful degradation
 - [x] Config keys consistent across tweak, app, postinst, VCUtils
 - [x] Darwin notification names match between `VCIPCManager`, `VCUtils`, `postinst`, app
-- [x] Rootless paths use `/var/jb` prefix (Theos handles via `THEOS_PACKAGE_SCHEME=rootless`)
+- [x] Rootless paths use `/var/jb` prefix (Theos handles via `THEOS_PACKAGE_SCHEME=rootless`, compatible with roothide)
 - [x] App uses PHPicker (iOS 14+) with UIDocumentPicker fallback
 - [x] Log rotation works (1MB, 3 files)
 - [x] `make package THEOS_PACKAGE_SCHEME=rootless` produces valid `.deb` with both dylib and app

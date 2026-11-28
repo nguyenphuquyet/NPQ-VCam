@@ -2,7 +2,7 @@ ARCHS = arm64 arm64e
 TARGET := iphone:clang:latest:16.0
 
 # ---------------------------------------------------------------------------
-# NPQ VirtualCam - Rootless (Dopamine 3, /var/jb) Theos build
+# NPQ VirtualCam - Rootless (roothide, /var/jb) Theos build
 #
 # Two products from one project:
 #   1. NPQVirtualCam.dylib   injected tweak (Substrate/Substitute/ElleKit

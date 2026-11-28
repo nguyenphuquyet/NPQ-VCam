@@ -1,5 +1,5 @@
 #!/bin/sh
-# NPQ VirtualCam - postinst (rootless / Dopamine 3 aware)
+# NPQ VirtualCam - postinst (rootless / roothide aware)
 #
 # Runs as root. Creates the shared, mobile-owned data directory used by the
 # control app and by every injected process, seeds a default config.plist and
@@ -9,7 +9,7 @@ set -u
 
 # ---- locate the jailbreak root ---------------------------------------------
 if [ -d "/var/jb" ]; then
-    JB="/var/jb"          # Dopamine 3 / rootless
+    JB="/var/jb"          # roothide / rootless
 elif [ -d "/rootfs" ]; then
     JB="/rootfs"          # legacy alloc-based rootless
 else

@@ -9,7 +9,7 @@ Conflicts: com.unlimitd.vcam, io.angelxwind.vcam
 Replaces: com.unlimitd.vcam
 Priority: optional
 Section: Tweaks
-Description: System-wide virtual camera for iOS 18.x (Dopamine 3 rootless).
+Description: System-wide virtual camera for iOS 18.x (roothide rootless).
  Replaces the live AVCaptureSession frame stream with a looping MP4/MOV video
  at the AVFoundation layer: video data output, photo capture, preview layer
  orientation and mirroring are all intercepted. Ships a standalone control

@@ -1,6 +1,6 @@
 # NPQ VirtualCam
 
-A rootless jailbreak tweak for iOS 18.6 (Dopamine 3, iPhone 11 Pro / A13) that intercepts AVFoundation camera frames at the system level and substitutes them with a looping MP4/MOV video.
+A rootless jailbreak tweak for iOS 18.6 (roothide, iPhone 11 Pro / A13) that intercepts AVFoundation camera frames at the system level and substitutes them with a looping MP4/MOV video.
 
 ## Components
 
@@ -67,7 +67,7 @@ A rootless jailbreak tweak for iOS 18.6 (Dopamine 3, iPhone 11 Pro / A13) that i
 ## Requirements
 
 - iOS 18.x (tested on 18.6)
-- Dopamine 3 (rootless, `/var/jb` prefix) or compatible rootless jailbreak
+- roothide (rootless, `/var/jb` prefix) or compatible rootless jailbreak
 - A13 (iPhone 11 series) or newer (arm64/arm64e)
 - ElleKit, Substrate, or Substitute
 

@@ -3,10 +3,10 @@
 <plist version="1.0">
 <dict>
 	<!-- NPQVirtualCamApp entitlements.
-	     The app stays sandboxed: it only needs (a) media-library read access
-	     for PHPicker, (b) the "mobile" home + jb root visibility that Dopamine
-	     grants to platform binaries, and (c) the ability to post Darwin
-	     notifications, which is unlocked without any special entitlement. -->
+     The app stays sandboxed: it only needs (a) media-library read access
+     for PHPicker, (b) the "mobile" home + jb root visibility that roothide
+     grants to platform binaries, and (c) the ability to post Darwin
+     notifications, which is unlocked without any special entitlement. -->
 	<key>platform-application</key>
 	<true/>
 	<key>com.apple.private.skip-library-validation</key>
