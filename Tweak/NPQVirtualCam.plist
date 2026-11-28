@@ -1,0 +1,75 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0">
+<dict>
+	<!--
+		NPQ VirtualCam injection filter.
+
+		Installed to:
+		  /var/jb/Library/MobileSubstrate/DynamicLibraries/NPQVirtualCam.plist
+		Read by MobileSubstrate / Substitute / ElleKit (Dopamine 3 ships ElleKit).
+
+		This list only decides *which processes receive the dylib*.
+		"Global Mode" is a runtime switch stored in config.plist: while it is
+		OFF, every hook performs a single cheap dictionary lookup and then
+		calls %orig, so injection itself changes nothing observable.
+
+		Truly system-wide injection: replace the Bundles array with  {"*"}.
+		That also injects SpringBoard and every daemon, so it is slower and
+		riskier on A13 - keep the list short instead and add the bundle ids
+		you actually need.
+	-->
+	<key>Filter</key>
+	<dict>
+		<key>Bundles</key>
+		<array>
+			<!-- ---------- Apple ---------- -->
+			<string>com.apple.camera</string>
+			<string>com.apple.mobileslideshow</string>
+			<string>com.apple.FaceTime</string>
+			<string>com.apple.CameraOverlay</string>
+			<string>com.apple.quicklook.QuickLookAppearance</string>
+
+			<!-- ---------- Messaging / social ---------- -->
+			<string>net.whatsapp.WhatsApp</string>
+			<string>com.facebook.orca</string>
+			<string>com.facebook.PlatformApp</string>
+			<string>com.facebook.Messenger</string>
+			<string>com.burbn.instagram</string>
+			<string>com.zhiliaoapp.musically</string>
+			<string>com.ss.iphone.ugc.Aweme</string>
+			<string>com.tencent.xin</string>
+			<string>jp.naver.line.ios</string>
+			<string>ru.telegram.iTelegram</string>
+			<string>ru.telegram.TelegramProX</string>
+			<string>com.snapchat.iPhone</string>
+			<string>com.bst.iPhone</string>
+
+			<!-- ---------- Conferencing ---------- -->
+			<string>us.zoom.xos</string>
+			<string>com.skype.skype</string>
+			<string>com.microsoft.teams</string>
+			<string>com.jellybeframework.breeze.BreezeAppIOS</string>
+			<string>com.webex.meetingmanager</string>
+			<string>com.bluejeansnet.Blue</string>
+			<string>com.cisco.webex.meetings</string>
+
+			<!-- ---------- Browsers (WebRTC getUserMedia) ---------- -->
+			<string>com.apple.mobilesafari</string>
+			<string>com.google.Chrome</string>
+			<string>com.microsoft.edgemac.iPhone</string>
+			<string>com.brave.Browser</string>
+			<string>com.duckduckgo.mobile.ios</string>
+			<string>com.opera.touch</string>
+
+			<!-- ---------- Creation / scanning ---------- -->
+			<string>com.adobe.lrmobile</string>
+			<string>com.picsart.studio</string>
+			<string>com.google.ios.youtube</string>
+			<string>com.ubersirens.audiomack</string>
+			<string>com.bruji.QRCodeReader</string>
+			<string>com.scanbeep.iOS</string>
+		</array>
+	</dict>
+</dict>
+</plist>

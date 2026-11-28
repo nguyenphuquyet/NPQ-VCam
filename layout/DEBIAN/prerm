@@ -1,0 +1,47 @@
+#!/bin/sh
+# NPQ VirtualCam - prerm
+#
+# $1 is "upgrade" when dpkg is replacing an existing version, otherwise it is
+# the removal/purge action. The videos and the config are user data: they are
+# kept on upgrade AND on a plain remove, and only deleted on purge.
+
+set -u
+
+if [ -d "/var/jb" ]; then
+    JB="/var/jb"
+elif [ -d "/rootfs" ]; then
+    JB="/rootfs"
+else
+    JB=""
+fi
+
+ACTION="${1:-remove}"
+STORAGE_DIR="${JB}/var/mobile/Library/NPQVirtualCam"
+FALLBACK_DIR="/var/tmp/NPQVirtualCam"
+
+case "${ACTION}" in
+    upgrade|failed-upgrade|abort-install|abort-upgrade|disappear)
+        echo "[NPQVirtualCam] ${ACTION}: user data preserved"
+        ;;
+    purge)
+        echo "[NPQVirtualCam] purge: deleting ${STORAGE_DIR}"
+        rm -rf "${STORAGE_DIR}" 2>/dev/null || true
+        rm -rf "${FALLBACK_DIR}" 2>/dev/null || true
+        ;;
+    *)
+        echo "[NPQVirtualCam] ${ACTION}: dylib/app removed, ${STORAGE_DIR} kept"
+        ;;
+esac
+
+# Turn the virtual camera off for anything still running before the dylib
+# disappears underneath it, so no process keeps a half-initialised engine.
+NOTIFY="${JB}/usr/bin/notifyutil"
+[ -x "${NOTIFY}" ] && "${NOTIFY}" -p com.npq.virtualcam.disabled 2>/dev/null
+
+# Remove the injection filter copy that the Makefile stage hook installs.
+rm -f "${JB}/Library/MobileSubstrate/DynamicLibraries/NPQVirtualCam.plist" 2>/dev/null || true
+
+UICACHE="${JB}/usr/bin/uicache"
+[ -x "${UICACHE}" ] && "${UICACHE}" -a 2>/dev/null
+
+exit 0

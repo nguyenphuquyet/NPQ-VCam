@@ -1,0 +1,39 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0">
+<dict>
+	<!-- NPQVirtualCamApp entitlements.
+	     The app stays sandboxed: it only needs (a) media-library read access
+	     for PHPicker, (b) the "mobile" home + jb root visibility that Dopamine
+	     grants to platform binaries, and (c) the ability to post Darwin
+	     notifications, which is unlocked without any special entitlement. -->
+	<key>platform-application</key>
+	<true/>
+	<key>com.apple.private.skip-library-validation</key>
+	<true/>
+	<key>get-task-allow</key>
+	<false/>
+	<key>com.apple.developer.team-identifier</key>
+	<string>NPQ0000000</string>
+	<key>application-identifier</key>
+	<string>NPQ0000000.com.npq.virtualcam.app</string>
+	<key>com.apple.security.application-groups</key>
+	<array>
+		<string>group.com.npq.virtualcam</string>
+	</array>
+	<key>com.apple.private.tcc.allow</key>
+	<array>
+		<string>kTCCServiceMediaLibrary</string>
+	</array>
+	<key>com.apple.photos.consumer</key>
+	<true/>
+	<key>com.apple.photos.picker.constant-data-access</key>
+	<true/>
+	<key>com.apple.developer.photo-library-access</key>
+	<true/>
+	<key>keychain-access-groups</key>
+	<array>
+		<string>NPQ0000000.com.npq.virtualcam</string>
+	</array>
+</dict>
+</plist>

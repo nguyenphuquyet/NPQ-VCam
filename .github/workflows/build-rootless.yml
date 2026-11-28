@@ -1,0 +1,144 @@
+name: NPQ VirtualCam — Rootless Build
+
+on:
+  push:
+    branches: [ main, master ]
+    paths:
+      - '**.m'
+      - '**.xm'
+      - '**.h'
+      - 'Makefile'
+      - 'layout/**'
+      - 'entitlements.plist'
+      - '.github/workflows/build-rootless.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+env:
+  # Theos will be installed under /opt/theos by the setup step below.
+  THEOS: /opt/theos
+  # Force SDKROOT to the internal theos iPhoneOS SDK if no system SDK is present.
+  SDKROOT: /opt/theos/sdks/iPhoneOS17.5.sdk
+
+jobs:
+  build-rootless:
+    name: Build rootless .deb (arm64 / arm64e)
+    runs-on: macos-14
+    timeout-minutes: 25
+
+    steps:
+      # ----------------------------------------------------------------------
+      # 1. Environment dump
+      # ----------------------------------------------------------------------
+      - name: Show runner environment
+        run: |
+          echo "=== macOS version ===" && sw_vers
+          echo "=== Xcode ===" && xcodebuild -version
+          echo "=== Theos path (pre) ===" && ls -la /opt/theos 2>/dev/null || echo "not present yet"
+          echo "=== Available SDKs ===" && ls -la /Applications/Xcode*.app/Contents/Developer/Platforms/iPhoneOS.platform/Developer/SDKs/ 2>/dev/null || true
+
+      # ----------------------------------------------------------------------
+      # 2. Checkout
+      # ----------------------------------------------------------------------
+      - name: Checkout source
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0  # needed for git describe / version tag if used later
+
+      # ----------------------------------------------------------------------
+      # 3. Install / verify Theos & deps (ldid, dpkg, perl, gnu-sed, etc.)
+      # ----------------------------------------------------------------------
+      - name: Install / update Theos + build deps
+        run: |
+          # Homebrew packages required by Theos build chain
+          brew list theos >/dev/null 2>&1 || brew install theos
+          brew list ldid >/dev/null 2>&1   || brew install ldid
+          brew list dpkg >/dev/null 2>&1   || brew install dpkg
+          brew list gnu-sed >/dev/null 2>&1 || brew install gnu-sed
+          brew list gawk >/dev/null 2>&1   || brew install gawk
+
+          # Verify key tools
+          which theos-build-package || echo "theos symlink missing; using $THEOS/bin directly"
+          ldid -v
+          dpkg-deb --version
+          echo "Theos dir: $THEOS"
+          ls -la "$THEOS"/bin/
+
+      # ----------------------------------------------------------------------
+      # 4. SDK sanity check (fail fast if the iOS SDK is missing)
+      # ----------------------------------------------------------------------
+      - name: Ensure iPhoneOS SDK exists
+        run: |
+          if [ ! -d "$SDKROOT" ]; then
+            echo "::error::Expected SDK not found at $SDKROOT"
+            echo "Available Theos SDKs:"
+            ls -la "$THEOS/sdks/" || true
+            echo "System SDKs:"
+            ls -la /Applications/Xcode*.app/Contents/Developer/Platforms/iPhoneOS.platform/Developer/SDKs/ 2>/dev/null || true
+            exit 1
+          fi
+          echo "SDKROOT=$SDKROOT is present."
+          plutil -p "$SDKROOT/SDKSettings.plist" 2>/dev/null | head -20 || true
+
+      # ----------------------------------------------------------------------
+      # 5. Build the .deb (rootless scheme)
+      # ----------------------------------------------------------------------
+      - name: Build rootless package
+        run: |
+          cd "${GITHUB_WORKSPACE}"
+          # Theos picks up THEOS_PACKAGE_SCHEME from env or make command line.
+          make clean
+          make package THEOS_PACKAGE_SCHEME=rootless THEOS=1 \
+            2>&1 | tee build.log
+          echo "===== BUILD COMPLETE ====="
+          ls -la packages/ || echo "No packages directory?"
+
+      # ----------------------------------------------------------------------
+      # 6. Validate the .deb contents
+      # ----------------------------------------------------------------------
+      - name: Verify package structure
+        run: |
+          DEB=$(find packages -name "*.deb" | head -1)
+          if [ -z "$DEB" ]; then
+            echo "::error::No .deb produced"
+            exit 1
+          fi
+          echo "Package: $DEB"
+          dpkg-deb -I "$DEB"
+          echo "--- contents ---"
+          dpkg-deb -c "$DEB" | head -60
+          echo "--- control file ---"
+          dpkg-deb -e "$DEB" /tmp/debctrl && cat /tmp/debctrl/control
+          # Quick checks
+          if ! dpkg-deb -c "$DEB" | grep -q "NPQVirtualCam.dylib"; then
+            echo "::error::NPQVirtualCam.dylib not inside .deb"
+            exit 1
+          fi
+          if ! dpkg-deb -c "$DEB" | grep -q "NPQVirtualCamApp.app"; then
+            echo "::error::NPQVirtualCamApp.app not inside .deb"
+            exit 1
+          fi
+
+      # ----------------------------------------------------------------------
+      # 7. Upload artifact
+      # ----------------------------------------------------------------------
+      - name: Upload rootless .deb
+        uses: actions/upload-artifact@v4
+        with:
+          name: NPQVirtualCam-rootless-arm64-arm64e
+          path: packages/*.deb
+          retention-days: 14
+          if-no-files-found: error
+
+      # ----------------------------------------------------------------------
+      # 8. Optional: show size / sha256 summary
+      # ----------------------------------------------------------------------
+      - name: Summary
+        run: |
+          DEB=$(find packages -name "*.deb" | head -1)
+          echo "--- sha256 ---"
+          shasum -a 256 "$DEB"
+          echo "--- size ---"
+          ls -lh "$DEB"

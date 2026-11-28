@@ -1,0 +1,20 @@
+Package: com.npq.virtualcam
+Name: NPQ VirtualCam
+Version: 1.2.0
+Architecture: iphoneos-arm64
+Maintainer: NPQ
+Installed-Size: 5120
+Depends: firmware (>= 16.0), org.ellekit.ellekit | com.saurik.substrate | me.substitute
+Conflicts: com.unlimitd.vcam, io.angelxwind.vcam
+Replaces: com.unlimitd.vcam
+Priority: optional
+Section: Tweaks
+Description: System-wide virtual camera for iOS 18.x (Dopamine 3 rootless).
+ Replaces the live AVCaptureSession frame stream with a looping MP4/MOV video
+ at the AVFoundation layer: video data output, photo capture, preview layer
+ orientation and mirroring are all intercepted. Ships a standalone control
+ app (/var/jb/Applications/NPQVirtualCamApp.app) that talks to the injected
+ dylib through a shared plist plus Darwin notifications, so it is not limited
+ by the sandbox of the target app.
+Tag: purpose::extension, technology::avfoundation
+Author: NPQ

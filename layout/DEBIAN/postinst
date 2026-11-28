@@ -1,0 +1,121 @@
+#!/bin/sh
+# NPQ VirtualCam - postinst (rootless / Dopamine 3 aware)
+#
+# Runs as root. Creates the shared, mobile-owned data directory used by the
+# control app and by every injected process, seeds a default config.plist and
+# refreshes the homescreen database so NPQVirtualCamApp shows up.
+
+set -u
+
+# ---- locate the jailbreak root ---------------------------------------------
+if [ -d "/var/jb" ]; then
+    JB="/var/jb"          # Dopamine 3 / rootless
+elif [ -d "/rootfs" ]; then
+    JB="/rootfs"          # legacy alloc-based rootless
+else
+    JB=""                 # rootful
+fi
+
+STORAGE_DIR="${JB}/var/mobile/Library/NPQVirtualCam"
+VIDEO_DIR="${STORAGE_DIR}/Videos"
+CONFIG_FILE="${STORAGE_DIR}/config.plist"
+FALLBACK_DIR="/var/tmp/NPQVirtualCam"
+
+echo "[NPQVirtualCam] jailbreak prefix: '${JB:-<none>}'"
+echo "[NPQVirtualCam] shared directory: ${STORAGE_DIR}"
+
+write_default_config() {
+    # $1 = destination. Pure printf so it works with no plutil on PATH.
+    printf '%s\n' \
+        '<?xml version="1.0" encoding="UTF-8"?>' \
+        '<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">' \
+        '<plist version="1.0">' \
+        '<dict>' \
+        '<key>GlobalEnabled</key><false/>' \
+        '<key>VideoPath</key><string></string>' \
+        '<key>RotateDegrees</key><integer>0</integer>' \
+        '<key>Mirror</key><false/>' \
+        '<key>FillMode</key><integer>0</integer>' \
+        '<key>TargetFPS</key><integer>30</integer>' \
+        '<key>Loop</key><true/>' \
+        '<key>AudioEnabled</key><false/>' \
+        '</dict>' \
+        '</plist>' > "$1" 2>/dev/null
+}
+
+# ---- shared directories ------------------------------------------------------
+mkdir -p "${VIDEO_DIR}" 2>/dev/null || \
+    echo "[NPQVirtualCam] WARN could not create ${STORAGE_DIR}"
+
+chmod 0755 "${STORAGE_DIR}" 2>/dev/null || true
+chmod 0755 "${VIDEO_DIR}"   2>/dev/null || true
+chown -R mobile:mobile "${STORAGE_DIR}" 2>/dev/null || \
+    echo "[NPQVirtualCam] WARN chown mobile:mobile failed (is the 'mobile' user present?)"
+
+# Fallback location for strict sandbox profiles that refuse to traverse the
+# jb root. VCUtils.m probes both and caches whichever one is reachable.
+mkdir -p "${FALLBACK_DIR}/Videos" 2>/dev/null || true
+chmod 0777 "${FALLBACK_DIR}"         2>/dev/null || true
+chmod 0777 "${FALLBACK_DIR}/Videos"  2>/dev/null || true
+chown -R mobile:mobile "${FALLBACK_DIR}" 2>/dev/null || true
+
+# ---- default configuration ---------------------------------------------------
+if [ ! -f "${CONFIG_FILE}" ]; then
+    write_default_config "${CONFIG_FILE}"
+    echo "[NPQVirtualCam] seeded ${CONFIG_FILE}"
+fi
+chmod 0644 "${CONFIG_FILE}" 2>/dev/null || true
+chown mobile:mobile "${CONFIG_FILE}" 2>/dev/null || true
+
+if [ -f "${CONFIG_FILE}" ]; then
+    cp -f "${CONFIG_FILE}" "${FALLBACK_DIR}/config.plist" 2>/dev/null || true
+    chmod 0666 "${FALLBACK_DIR}/config.plist" 2>/dev/null || true
+    chown mobile:mobile "${FALLBACK_DIR}/config.plist" 2>/dev/null || true
+fi
+
+# ---- re-sign the injected dylib ---------------------------------------------
+# dpkg replaces the file but cannot re-sign it; an unsigned/ad-hoc-mismatched
+# dylib is refused by AMFI, so the tweak would silently stop loading.
+LDID=""
+for CAND in "${JB}/usr/bin/ldid" "/var/jb/usr/bin/ldid" "/usr/bin/ldid" "/usr/local/bin/ldid"; do
+    if [ -x "${CAND}" ]; then LDID="${CAND}"; break; fi
+done
+
+DYL="${JB}/Library/MobileSubstrate/DynamicLibraries/NPQVirtualCam.dylib"
+if [ -f "${DYL}" ]; then
+    chmod 0644 "${DYL}" 2>/dev/null || true
+    if [ -n "${LDID}" ]; then
+        "${LDID}" -S "${DYL}" 2>/dev/null && \
+            echo "[NPQVirtualCam] re-signed NPQVirtualCam.dylib" || \
+            echo "[NPQVirtualCam] WARN ldid -S failed for NPQVirtualCam.dylib"
+    else
+        echo "[NPQVirtualCam] WARN ldid not found - relying on the CI signature"
+    fi
+fi
+
+# ---- register the control app ------------------------------------------------
+APP_DIR="${JB}/Applications/NPQVirtualCamApp.app"
+if [ -d "${APP_DIR}" ]; then
+    chmod -R go+rX "${APP_DIR}" 2>/dev/null || true
+    chmod 0755 "${APP_DIR}/NPQVirtualCamApp" 2>/dev/null || true
+    if [ -n "${LDID}" ]; then
+        "${LDID}" -S"${APP_DIR}/_CodeSignature/CodeResources" "${APP_DIR}/NPQVirtualCamApp" 2>/dev/null || \
+            "${LDID}" -S "${APP_DIR}/NPQVirtualCamApp" 2>/dev/null || true
+    fi
+    UICACHE="${JB}/usr/bin/uicache"
+    if [ -x "${UICACHE}" ]; then
+        "${UICACHE}" -a 2>/dev/null || "${UICACHE}" 2>/dev/null || true
+        echo "[NPQVirtualCam] uicache refreshed"
+    else
+        echo "[NPQVirtualCam] uicache not found - reboot or respring to see the app icon"
+    fi
+fi
+
+# ---- nudge live processes ----------------------------------------------------
+NOTIFY="${JB}/usr/bin/notifyutil"
+if [ -x "${NOTIFY}" ]; then
+    "${NOTIFY}" -p com.npq.virtualcam.config.changed 2>/dev/null || true
+fi
+
+echo "[NPQVirtualCam] done. Respring (or relaunch the camera app) to load the dylib."
+exit 0
