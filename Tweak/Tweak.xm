@@ -278,7 +278,7 @@ static void vcHandleDisabled(void) {
     if (!gTweakInitialized || !vcIsGlobalEnabled()) return;
 
     if ([output isKindOfClass:[AVCaptureVideoDataOutput class]]) {
-        [gTrackedOutputs addObject:output];
+        [gTrackedOutputs addObject:(AVCaptureVideoDataOutput *)output];
         VCLogDebug(@"Tracked video data output: %p", output);
     } else if ([output isKindOfClass:[AVCapturePhotoOutput class]]) {
         VCLogDebug(@"Photo output added: %p", output);
@@ -290,7 +290,7 @@ static void vcHandleDisabled(void) {
     if (!gTweakInitialized) return;
 
     if ([output isKindOfClass:[AVCaptureVideoDataOutput class]]) {
-        [gTrackedOutputs removeObject:output];
+        [gTrackedOutputs removeObject:(AVCaptureVideoDataOutput *)output];
         // Clean up proxy
         objc_setAssociatedObject(output, "VCDelegateProxyKey", nil,
                                  OBJC_ASSOCIATION_RETAIN_NONATOMIC);
@@ -399,7 +399,8 @@ static void vcHandleDisabled(void) {
                 break;
             }
         }
-        t = VCPreviewTransformForVideoOrientation(orientation, position, VCConfigMirror());
+        CGAffineTransform affine = VCPreviewTransformForVideoOrientation(orientation, position, VCConfigMirror());
+        t = CATransform3DMakeAffineTransform(affine);
     }
     return t;
 }

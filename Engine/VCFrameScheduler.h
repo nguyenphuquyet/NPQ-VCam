@@ -52,6 +52,10 @@ typedef void (^VCFrameSchedulerFrameHandler)(CMSampleBufferRef _Nonnull sampleBu
 /// Whether the timer is currently armed.
 @property (nonatomic, readonly, getter=isRunning) BOOL running;
 
+/// Set the frame provider (conforms to VCFrameProvider protocol)
+- (void)setFrameProvider:(id<VCFrameProvider> _Nullable)provider
+    __attribute__((visibility("default")));
+
 /// Statistics for debugging / UI
 @property (nonatomic, readonly) uint64_t framesDelivered;
 @property (nonatomic, readonly) uint64_t framesDropped;
