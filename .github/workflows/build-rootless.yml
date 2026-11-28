@@ -54,14 +54,19 @@ jobs:
       # ----------------------------------------------------------------------
       - name: Install / update Theos + build deps
         run: |
-          # Install Theos via official installer with retry (GitHub API rate limits can cause transient failures)
+          # Install Theos via official installer with retry + SDK verification
           # Use $THEOS (/Users/runner/theos) which is user-writable
           if [ ! -d "$THEOS" ]; then
             echo "Installing Theos to $THEOS..."
             for i in 1 2 3; do
               echo "Attempt $i/3..."
-              curl -fsSL https://raw.githubusercontent.com/theos/theos/master/bin/install-theos | bash -s -- "$THEOS" && break
-              echo "Retrying in 10s..." && sleep 10
+              curl -fsSL https://raw.githubusercontent.com/theos/theos/master/bin/install-theos | bash -s -- "$THEOS"
+              # Verify SDK was actually downloaded (install script may succeed even if SDK fetch fails)
+              if [ -d "$THEOS/sdks/iPhoneOS17.5.sdk" ] || [ -d "$THEOS/sdks/iPhoneOS.sdk" ]; then
+                echo "Theos SDK found!"
+                break
+              fi
+              echo "SDK not found, retrying in 10s..." && sleep 10
             done
           fi
 
