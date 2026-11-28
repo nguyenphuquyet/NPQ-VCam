@@ -52,14 +52,12 @@ jobs:
       # ----------------------------------------------------------------------
       - name: Install / update Theos + build deps
         run: |
-          # Install Theos via official bootstrap (not in Homebrew core)
+          # Install Theos via official installer (not in Homebrew core)
           # Use $THEOS (/Users/runner/theos) which is user-writable
           if [ ! -d "$THEOS" ]; then
             echo "Installing Theos to $THEOS..."
-            git clone --depth=1 https://github.com/theos/theos.git "$THEOS"
-            # Theos bootstrap script is at the repo root, not in bin/
-            # It fetches SDKs and sets up the environment
-            cd "$THEOS" && ./bootstrap "$THEOS"
+            # Use the official install script which handles everything
+            curl -fsSL https://raw.githubusercontent.com/theos/theos/master/bin/install-theos | bash -s -- "$THEOS"
           fi
 
           # Homebrew packages required by Theos build chain
