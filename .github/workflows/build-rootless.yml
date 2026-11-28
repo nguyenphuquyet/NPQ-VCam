@@ -19,10 +19,9 @@ permissions:
 env:
   # Theos will be installed under /Users/runner/theos (user-writable on macOS runners)
   THEOS: /Users/runner/theos
-  # Force SDKROOT to the internal theos iPhoneOS SDK if no system SDK is present.
-  SDKROOT: /Users/runner/theos/sdks/iPhoneOS17.5.sdk
-  # Fallback: system Xcode SDK (macOS runners have Xcode with iOS SDK)
+  # Use system Xcode SDK directly (avoids GitHub API rate limits for Theos SDK downloads)
   SYSTEM_SDKROOT: /Applications/Xcode.app/Contents/Developer/Platforms/iPhoneOS.platform/Developer/SDKs/iPhoneOS.sdk
+  SDKROOT: /Applications/Xcode.app/Contents/Developer/Platforms/iPhoneOS.platform/Developer/SDKs/iPhoneOS.sdk
 
 jobs:
   build-rootless:
@@ -54,21 +53,19 @@ jobs:
       # ----------------------------------------------------------------------
       - name: Install / update Theos + build deps
         run: |
-          # Install Theos via official installer with retry + SDK verification
-          # Use $THEOS (/Users/runner/theos) which is user-writable
+          # Install Theos manually (avoid install-theos script which hits GitHub API for SDKs)
+          # Use system Xcode SDK directly — already present on macOS runners
           if [ ! -d "$THEOS" ]; then
-            echo "Installing Theos to $THEOS..."
-            for i in 1 2 3; do
-              echo "Attempt $i/3..."
-              curl -fsSL https://raw.githubusercontent.com/theos/theos/master/bin/install-theos | bash -s -- "$THEOS"
-              # Verify SDK was actually downloaded (install script may succeed even if SDK fetch fails)
-              if [ -d "$THEOS/sdks/iPhoneOS17.5.sdk" ] || [ -d "$THEOS/sdks/iPhoneOS.sdk" ]; then
-                echo "Theos SDK found!"
-                break
-              fi
-              echo "SDK not found, retrying in 10s..." && sleep 10
-            done
+            echo "Installing Theos to $THEOS (without SDK download)..."
+            git clone --depth=1 https://github.com/theos/theos.git "$THEOS"
+            # Initialize submodules (headers, logos, etc.) but skip SDK fetch
+            cd "$THEOS"
+            git submodule update --init --recursive --jobs 4
           fi
+
+          # Ensure SDKROOT points to system Xcode SDK (guaranteed to exist)
+          export SDKROOT="$SYSTEM_SDKROOT"
+          echo "Using SDKROOT=$SDKROOT"
 
           # Homebrew packages required by Theos build chain
           brew list ldid >/dev/null 2>&1   || brew install ldid
@@ -84,24 +81,16 @@ jobs:
           ls -la "$THEOS"/bin/
 
       # ----------------------------------------------------------------------
-      # 4. SDK sanity check (fail fast if the iOS SDK is missing)
+      # 4. SDK sanity check (verify system Xcode SDK)
       # ----------------------------------------------------------------------
       - name: Ensure iPhoneOS SDK exists
         run: |
-          # Try Theos SDK first, fall back to system Xcode SDK
+          # SDKROOT is already set to SYSTEM_SDKROOT in previous step
           if [ ! -d "$SDKROOT" ]; then
-            echo "Theos SDK not found at $SDKROOT, checking system Xcode SDK..."
-            if [ -d "$SYSTEM_SDKROOT" ]; then
-              echo "Using system SDK: $SYSTEM_SDKROOT"
-              export SDKROOT="$SYSTEM_SDKROOT"
-            else
-              echo "::error::No iOS SDK found (neither Theos nor system)"
-              echo "Available Theos SDKs:"
-              ls -la "$THEOS/sdks/" || true
-              echo "System SDKs:"
-              ls -la /Applications/Xcode*.app/Contents/Developer/Platforms/iPhoneOS.platform/Developer/SDKs/ 2>/dev/null || true
-              exit 1
-            fi
+            echo "::error::System Xcode SDK not found at $SDKROOT"
+            echo "Available system SDKs:"
+            ls -la /Applications/Xcode*.app/Contents/Developer/Platforms/iPhoneOS.platform/Developer/SDKs/ 2>/dev/null || true
+            exit 1
           fi
           echo "SDKROOT=$SDKROOT is present."
           plutil -p "$SDKROOT/SDKSettings.plist" 2>/dev/null | head -20 || true
