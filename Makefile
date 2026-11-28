@@ -44,7 +44,9 @@ NPQVirtualCam_CFLAGS = \
 	-fobjc-arc \
 	-Wno-deprecated-declarations \
 	-Wno-nullability-completeness \
-	-DNPQ_VCAM_TWEAK=1
+	-DNPQ_VCAM_TWEAK=1 \
+	-ICore \
+	-IEngine
 
 NPQVirtualCam_FRAMEWORKS = \
 	Foundation \
@@ -80,7 +82,9 @@ NPQVirtualCamApp_CFLAGS = \
 	-fobjc-arc \
 	-Wno-deprecated-declarations \
 	-Wno-nullability-completeness \
-	-DNPQ_VCAM_APP=1
+	-DNPQ_VCAM_APP=1 \
+	-ICore \
+	-IEngine
 
 NPQVirtualCamApp_FRAMEWORKS = \
 	Foundation \
