@@ -69,9 +69,9 @@ jobs:
 
           # Create symlink so Theos can find SDK in its expected location
           mkdir -p "$THEOS/sdks"
-          if [ ! -e "$THEOS/sdks/iphoneos" ]; then
-            ln -sf "$SDKROOT" "$THEOS/sdks/iphoneos"
-            echo "Created symlink: $THEOS/sdks/iphoneos -> $SDKROOT"
+          if [ ! -e "$THEOS/sdks/iPhoneOS.sdk" ]; then
+            ln -sf "$SDKROOT" "$THEOS/sdks/iPhoneOS.sdk"
+            echo "Created symlink: $THEOS/sdks/iPhoneOS.sdk -> $SDKROOT"
           fi
 
           # Homebrew packages required by Theos build chain
@@ -82,7 +82,7 @@ jobs:
 
           # Verify key tools
           which theos-build-package || echo "theos symlink missing; using $THEOS/bin directly"
-          ldid -v
+          which ldid
           dpkg-deb --version
           echo "Theos dir: $THEOS"
           ls -la "$THEOS"/bin/
@@ -133,7 +133,7 @@ jobs:
           make clean 2>&1 | tee build.log
           
           echo "=== Running make package ==="
-          make package THEOS_PACKAGE_SCHEME=rootless THEOS=1 \
+          make package THEOS_PACKAGE_SCHEME=rootless \
             2>&1 | tee -a build.log
           
           echo "===== BUILD COMPLETE ====="
