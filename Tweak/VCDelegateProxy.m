@@ -19,7 +19,7 @@
 
 @implementation VCDelegateProxy
 
-- (instancetype)initWithOriginalDelegate:(id<AVCaptureVideoDataOutputSampleBufferDelegate>)originalDelegate
+- (instancetype)initWithOriginalDelegate:(id<AVCaptureVideoDataOutputSampleBufferDelegate, NSObject>)originalDelegate
                                    output:(AVCaptureVideoDataOutput *)output {
     self = [super init];
     if (!self) return nil;

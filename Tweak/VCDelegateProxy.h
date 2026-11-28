@@ -21,12 +21,12 @@ NS_ASSUME_NONNULL_BEGIN
 /// Creates a proxy for the given original delegate.
 /// - parameter originalDelegate: The app's delegate (weak reference retained by proxy)
 /// - parameter output: The AVCaptureVideoDataOutput this proxy is attached to
-- (instancetype)initWithOriginalDelegate:(id<AVCaptureVideoDataOutputSampleBufferDelegate> _Nullable)originalDelegate
+- (instancetype)initWithOriginalDelegate:(id<AVCaptureVideoDataOutputSampleBufferDelegate, NSObject> _Nullable)originalDelegate
                                    output:(AVCaptureVideoDataOutput *)output
     __attribute__((visibility("default")));
 
 /// The original delegate (weak)
-@property (nonatomic, weak, nullable) id<AVCaptureVideoDataOutputSampleBufferDelegate> originalDelegate;
+@property (nonatomic, weak, nullable) id<AVCaptureVideoDataOutputSampleBufferDelegate, NSObject> originalDelegate;
 
 /// The output this proxy is attached to
 @property (nonatomic, weak) AVCaptureVideoDataOutput *output;
