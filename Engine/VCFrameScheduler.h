@@ -11,8 +11,41 @@
 NS_ASSUME_NONNULL_BEGIN
 
 typedef void (^VCFrameSchedulerFrameHandler)(CMSampleBufferRef _Nonnull sampleBuffer,
-                                              CMTime presentationTime,
-                                              CMTime duration);
+                                               CMTime presentationTime,
+                                               CMTime duration);
+
+// ---------------------------------------------------------------------------
+// Frame provider protocol (implemented by VCFrameSource)
+// ---------------------------------------------------------------------------
+// Must be declared BEFORE VCFrameScheduler interface since it's used in
+// setFrameProvider: method signature.
+@protocol VCFrameProvider <NSObject>
+
+/// Request the next frame. This is called from the scheduler's timer queue.
+/// The implementation should return immediately with a frame (or nil if
+/// not ready yet — the scheduler will retry on next tick).
+/// If isEndOfStream is YES, the provider has no more frames.
+- (void)requestNextFrameWithHandler:(void (^ _Nonnull)(CMSampleBufferRef _Nullable sampleBuffer,
+                                                         CMTime presentationTime,
+                                                         CMTime duration,
+                                                         BOOL isEndOfStream))handler;
+
+/// Called when scheduler starts (provider can resume decoder, etc.)
+- (void)providerWillStart;
+
+/// Called when scheduler stops/pauses
+- (void)providerDidStop;
+
+/// Current playback time
+@property (nonatomic, readonly) CMTime currentTime;
+
+/// Total duration
+@property (nonatomic, readonly) CMTime duration;
+
+/// Seek to time (for looping)
+- (void)seekToTime:(CMTime)time completion:(void (^ _Nullable)(BOOL))completion;
+
+@end
 
 /// VCFrameScheduler uses a dispatch_source_t timer to fire at a precise
 /// interval (1/targetFPS). On each tick it requests the next frame from
@@ -60,38 +93,6 @@ typedef void (^VCFrameSchedulerFrameHandler)(CMSampleBufferRef _Nonnull sampleBu
 @property (nonatomic, readonly) uint64_t framesDelivered;
 @property (nonatomic, readonly) uint64_t framesDropped;
 @property (nonatomic, readonly) double actualFPS;  // rolling average over last 1s
-
-@end
-
-// ---------------------------------------------------------------------------
-// Frame provider protocol (implemented by VCFrameSource)
-// ---------------------------------------------------------------------------
-
-@protocol VCFrameProvider <NSObject>
-
-/// Request the next frame. This is called from the scheduler's timer queue.
-/// The implementation should return immediately with a frame (or nil if
-/// not ready yet — the scheduler will retry on next tick).
-/// If isEndOfStream is YES, the provider has no more frames.
-- (void)requestNextFrameWithHandler:(void (^ _Nonnull)(CMSampleBufferRef _Nullable sampleBuffer,
-                                                        CMTime presentationTime,
-                                                        CMTime duration,
-                                                        BOOL isEndOfStream))handler;
-
-/// Called when scheduler starts (provider can resume decoder, etc.)
-- (void)providerWillStart;
-
-/// Called when scheduler stops/pauses
-- (void)providerDidStop;
-
-/// Current playback time
-@property (nonatomic, readonly) CMTime currentTime;
-
-/// Total duration
-@property (nonatomic, readonly) CMTime duration;
-
-/// Seek to time (for looping)
-- (void)seekToTime:(CMTime)time completion:(void (^ _Nullable)(BOOL))completion;
 
 @end
 
