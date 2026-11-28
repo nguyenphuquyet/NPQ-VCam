@@ -138,7 +138,7 @@ didDropSampleBuffer:(CMSampleBufferRef)sampleBuffer
 
 - (NSMethodSignature *)methodSignatureForSelector:(SEL)aSelector {
     if (_originalDelegate) {
-        return [_originalDelegate methodSignatureForSelector:aSelector];
+        return [(NSObject *)_originalDelegate methodSignatureForSelector:aSelector];
     }
     return [super methodSignatureForSelector:aSelector];
 }
