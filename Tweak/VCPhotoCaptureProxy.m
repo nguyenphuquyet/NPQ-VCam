@@ -9,8 +9,8 @@
 #import <CoreMedia/CoreMedia.h>
 #import <CoreVideo/CoreVideo.h>
 #import <ImageIO/ImageIO.h>
-#import <MobileCoreServices/MobileCoreServices.h>
 #import <objc/runtime.h>
+#import <objc/message.h>
 
 @interface VCPhotoCaptureProxy ()
 @property (nonatomic, strong) AVCapturePhotoOutput *photoOutput;
@@ -68,28 +68,25 @@ didFinishProcessingPhotoSampleBuffer:(CMSampleBufferRef _Nullable)photoSampleBuf
 
 - (void)photoOutput:(AVCapturePhotoOutput *)output
      willBeginCaptureForResolvedSettings:(AVCaptureResolvedPhotoSettings *)resolvedSettings {
-    if (!VCConfigGlobalEnabled() && _originalDelegate &&
-        [_originalDelegate respondsToSelector:@selector(photoOutput:willBeginCaptureForResolvedSettings:)]) {
-        [(id<AVCapturePhotoCaptureDelegate>)_originalDelegate photoOutput:output
-                                      willBeginCaptureForResolvedSettings:resolvedSettings];
+    SEL sel = @selector(photoOutput:willBeginCaptureForResolvedSettings:);
+    if (!VCConfigGlobalEnabled() && _originalDelegate && [_originalDelegate respondsToSelector:sel]) {
+        ((void (*)(id, SEL, id, id))objc_msgSend)(_originalDelegate, sel, output, resolvedSettings);
     }
 }
 
 - (void)photoOutput:(AVCapturePhotoOutput *)output
      willCapturePhotoForResolvedSettings:(AVCaptureResolvedPhotoSettings *)resolvedSettings {
-    if (!VCConfigGlobalEnabled() && _originalDelegate &&
-        [_originalDelegate respondsToSelector:@selector(photoOutput:willCapturePhotoForResolvedSettings:)]) {
-        [(id<AVCapturePhotoCaptureDelegate>)_originalDelegate photoOutput:output
-                                      willCapturePhotoForResolvedSettings:resolvedSettings];
+    SEL sel = @selector(photoOutput:willCapturePhotoForResolvedSettings:);
+    if (!VCConfigGlobalEnabled() && _originalDelegate && [_originalDelegate respondsToSelector:sel]) {
+        ((void (*)(id, SEL, id, id))objc_msgSend)(_originalDelegate, sel, output, resolvedSettings);
     }
 }
 
 - (void)photoOutput:(AVCapturePhotoOutput *)output
      didCapturePhotoForResolvedSettings:(AVCaptureResolvedPhotoSettings *)resolvedSettings {
-    if (!VCConfigGlobalEnabled() && _originalDelegate &&
-        [_originalDelegate respondsToSelector:@selector(photoOutput:didCapturePhotoForResolvedSettings:)]) {
-        [(id<AVCapturePhotoCaptureDelegate>)_originalDelegate photoOutput:output
-                                       didCapturePhotoForResolvedSettings:resolvedSettings];
+    SEL sel = @selector(photoOutput:didCapturePhotoForResolvedSettings:);
+    if (!VCConfigGlobalEnabled() && _originalDelegate && [_originalDelegate respondsToSelector:sel]) {
+        ((void (*)(id, SEL, id, id))objc_msgSend)(_originalDelegate, sel, output, resolvedSettings);
     }
 }
 
@@ -114,25 +111,21 @@ didFinishProcessingPhotoSampleBuffer:(CMSampleBufferRef _Nullable)photoSampleBuf
                     };
                     CMSampleBufferCreateForImageBuffer(kCFAllocatorDefault, pixelBuffer, true, NULL, NULL, fmtDesc, &timing, &newSB);
                     if (newSB) {
-                        id resolved = [_settings respondsToSelector:@selector(resolvedSettingsWithOutput:)]
-                            ? [(id)_settings resolvedSettingsWithOutput:_photoOutput] : nil;
-                        [(id)_originalDelegate photoOutput:_photoOutput
-                      didFinishProcessingPhotoSampleBuffer:newSB
-                                  previewPhotoSampleBuffer:newSB
-                                          resolvedSettings:resolved
-                                           bracketSettings:nil
-                                                     error:nil];
+                        SEL resSel = @selector(resolvedSettingsWithOutput:);
+                        id resolved = [_settings respondsToSelector:resSel]
+                            ? ((id (*)(id, SEL, id))objc_msgSend)(_settings, resSel, _photoOutput) : nil;
+                        ((void (*)(id, SEL, id, CMSampleBufferRef, CMSampleBufferRef, id, id, id))objc_msgSend)(
+                            _originalDelegate, legacySel, _photoOutput, newSB, newSB, resolved, nil, nil);
                         CFRelease(newSB);
                     }
                 }
             }
         }
     }
+    SEL finishSel = @selector(photoOutput:didFinishProcessingPhoto:error:);
     if (!VCConfigGlobalEnabled() && _originalDelegate) {
-        if (photo && [_originalDelegate respondsToSelector:@selector(photoOutput:didFinishProcessingPhoto:error:)]) {
-            [(id<AVCapturePhotoCaptureDelegate>)_originalDelegate photoOutput:_photoOutput
-                                                     didFinishProcessingPhoto:photo
-                                                                        error:error];
+        if (photo && [_originalDelegate respondsToSelector:finishSel]) {
+            ((void (*)(id, SEL, id, id, id))objc_msgSend)(_originalDelegate, finishSel, _photoOutput, photo, error);
         }
     }
     [self captureCompletedWithError:error];
@@ -149,20 +142,12 @@ didFinishProcessingPhotoSampleBuffer:(CMSampleBufferRef _Nullable)photoSampleBuf
     if (VCConfigGlobalEnabled() && _virtualFrame) {
         VCLogInfo(@"VCPhotoCaptureProxy: substituting virtual frame (deprecated path)");
         if (_originalDelegate && [_originalDelegate respondsToSelector:legacySel]) {
-            [(id)_originalDelegate photoOutput:_photoOutput
-          didFinishProcessingPhotoSampleBuffer:_virtualFrame
-                      previewPhotoSampleBuffer:_virtualFrame
-                              resolvedSettings:resolvedSettings
-                               bracketSettings:bracketSettings
-                                         error:nil];
+            ((void (*)(id, SEL, id, CMSampleBufferRef, CMSampleBufferRef, id, id, id))objc_msgSend)(
+                _originalDelegate, legacySel, _photoOutput, _virtualFrame, _virtualFrame, resolvedSettings, bracketSettings, nil);
         }
     } else if (!VCConfigGlobalEnabled() && _originalDelegate && [_originalDelegate respondsToSelector:legacySel]) {
-        [(id)_originalDelegate photoOutput:_photoOutput
-      didFinishProcessingPhotoSampleBuffer:photoSampleBuffer
-                  previewPhotoSampleBuffer:previewPhotoSampleBuffer
-                          resolvedSettings:resolvedSettings
-                           bracketSettings:bracketSettings
-                                     error:error];
+        ((void (*)(id, SEL, id, CMSampleBufferRef, CMSampleBufferRef, id, id, id))objc_msgSend)(
+            _originalDelegate, legacySel, _photoOutput, photoSampleBuffer, previewPhotoSampleBuffer, resolvedSettings, bracketSettings, error);
     }
     [self captureCompletedWithError:error];
 }
@@ -193,14 +178,14 @@ didFinishProcessingPhotoSampleBuffer:(CMSampleBufferRef _Nullable)photoSampleBuf
     }
     NSMutableData *jpegData = [NSMutableData data];
     CGImageDestinationRef dest = CGImageDestinationCreateWithData(
-        (__bridge CFMutableDataRef)jpegData, kUTTypeJPEG, 1, NULL);
+        (__bridge CFMutableDataRef)jpegData, CFSTR("public.jpeg"), 1, NULL);
     CGFloat quality = 0.9;
     NSDictionary *options = @{
         (__bridge NSString *)kCGImageDestinationLossyCompressionQuality : @(quality)
     };
     CGImageDestinationAddImage(dest, cgImage, (__bridge CFDictionaryRef)options);
     BOOL ok = CGImageDestinationFinalize(dest);
-    CGImageDestinationRelease(dest);
+    if (dest) CFRelease(dest);
     CGImageRelease(cgImage);
     CVPixelBufferUnlockBaseAddress(pixelBuffer, kCVPixelBufferLock_ReadOnly);
     return ok ? [jpegData copy] : nil;
