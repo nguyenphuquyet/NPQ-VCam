@@ -17,10 +17,10 @@ permissions:
   contents: read
 
 env:
-  # Theos will be installed under /opt/theos by the setup step below.
-  THEOS: /opt/theos
+  # Theos will be installed under $HOME/theos (user-writable on GitHub runners)
+  THEOS: ${{ runner.temp }}/theos
   # Force SDKROOT to the internal theos iPhoneOS SDK if no system SDK is present.
-  SDKROOT: /opt/theos/sdks/iPhoneOS17.5.sdk
+  SDKROOT: ${{ runner.temp }}/theos/sdks/iPhoneOS17.5.sdk
 
 jobs:
   build-rootless:
@@ -36,7 +36,7 @@ jobs:
         run: |
           echo "=== macOS version ===" && sw_vers
           echo "=== Xcode ===" && xcodebuild -version
-          echo "=== Theos path (pre) ===" && ls -la /opt/theos 2>/dev/null || echo "not present yet"
+          echo "=== Theos path (pre) ===" && ls -la "$THEOS" 2>/dev/null || echo "not present yet"
           echo "=== Available SDKs ===" && ls -la /Applications/Xcode*.app/Contents/Developer/Platforms/iPhoneOS.platform/Developer/SDKs/ 2>/dev/null || true
 
       # ----------------------------------------------------------------------
@@ -53,11 +53,12 @@ jobs:
       - name: Install / update Theos + build deps
         run: |
           # Install Theos via official bootstrap (not in Homebrew core)
-          if [ ! -d "/opt/theos" ]; then
-            echo "Installing Theos..."
-            git clone --depth=1 https://github.com/theos/theos.git /opt/theos
+          # Use $THEOS (${{ runner.temp }}/theos) which is user-writable
+          if [ ! -d "$THEOS" ]; then
+            echo "Installing Theos to $THEOS..."
+            git clone --depth=1 https://github.com/theos/theos.git "$THEOS"
             # Theos bootstrap script will fetch SDKs and set up the environment
-            /opt/theos/bin/bootstrap /opt/theos
+            "$THEOS/bin/bootstrap" "$THEOS"
           fi
 
           # Homebrew packages required by Theos build chain
