@@ -111,7 +111,7 @@ jobs:
       - name: Build rootless package
         run: |
           cd "${GITHUB_WORKSPACE}"
-          # Theos picks up THEOS_PACKAGE_SCHEME from env or make command line.
+          
           echo "=== Environment ==="
           echo "THEOS=$THEOS"
           echo "SDKROOT=$SDKROOT"
@@ -119,17 +119,29 @@ jobs:
           echo "ARCHS=arm64 arm64e"
           echo "TARGET=iphone:clang:latest:16.0"
           
-          make clean
+          echo "=== Theos makefiles ==="
+          ls -la "$THEOS/makefiles/" | head -20
+          
+          echo "=== SDK symlink ==="
+          ls -la "$THEOS/sdks/"
+          
+          echo "=== SDK contents ==="
+          ls -la "$SDKROOT" | head -10
+          plutil -p "$SDKROOT/SDKSettings.plist" 2>/dev/null | head -10 || true
+          
+          echo "=== Running make clean ==="
+          make clean 2>&1 | tee build.log
+          
+          echo "=== Running make package ==="
           make package THEOS_PACKAGE_SCHEME=rootless THEOS=1 \
-            2>&1 | tee build.log
+            2>&1 | tee -a build.log
+          
           echo "===== BUILD COMPLETE ====="
           ls -la packages/ || echo "No packages directory?"
           
-          # If build failed, show last 100 lines of log
-          if [ ! -f packages/*.deb ]; then
-            echo "=== BUILD LOG (last 100 lines) ==="
-            tail -100 build.log
-          fi
+          # Always show last 50 lines of log for debugging
+          echo "=== BUILD LOG (last 50 lines) ==="
+          tail -50 build.log
 
       # ----------------------------------------------------------------------
       # 6. Validate the .deb contents
