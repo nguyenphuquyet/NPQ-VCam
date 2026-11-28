@@ -68,7 +68,6 @@ jobs:
           echo "Using SDKROOT=$SDKROOT"
 
           # Create symlink so Theos can find SDK in its expected location
-          # Theos looks for SDK at $THEOS/sdks/iphoneos or similar
           mkdir -p "$THEOS/sdks"
           if [ ! -e "$THEOS/sdks/iphoneos" ]; then
             ln -sf "$SDKROOT" "$THEOS/sdks/iphoneos"
@@ -110,6 +109,7 @@ jobs:
       # ----------------------------------------------------------------------
       - name: Build rootless package
         run: |
+          set -o pipefail
           cd "${GITHUB_WORKSPACE}"
           
           echo "=== Environment ==="
